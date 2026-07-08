@@ -285,6 +285,7 @@ test_mozilla_defs_profile_path_trailing_slash() {
     common/browsers/icecat:.mozilla/icecat \
     common/browsers/seamonkey:.mozilla/seamonkey \
     common/browsers/palemoon:".moonchild productions/pale moon" \
+    contrib/firefox-esr:.mozilla/firefox-esr \
     contrib/floorp:.floorp contrib/librewolf:.librewolf contrib/zen:.zen; do
     def=${spec%%:*} dir=${spec#*:}
     root=$T/home/$dir
