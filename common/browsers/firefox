@@ -43,6 +43,15 @@ if (( ${#FIREFOX_PROFILES[@]} )); then
         unset 'DIRArr[index]'
     done
     unset selected
+    # entries that match no profile, for psd to warn about
+    FIREFOX_UNMATCHED=()
+    for selected in "${FIREFOX_PROFILES[@]}"; do
+        for index in "${!DIRArr[@]}"; do
+            [[ ${DIRArr[index]} == "$selected" ]] && continue 2
+        done
+        FIREFOX_UNMATCHED+=("$selected")
+    done
+    unset selected
     if (( ! ${#DIRArr[@]} )); then
         unset PSNAME
     fi

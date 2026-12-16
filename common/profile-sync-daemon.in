@@ -795,8 +795,21 @@ load_env_for() {
   # reset global variables and arrays
   unset DIRArr
 
-  unset PSNAME check_suffix
+  unset PSNAME check_suffix FIREFOX_UNMATCHED
   . "$SHAREDIR/browsers/$browser"
+}
+
+# firefox_profiles_check: warn about FIREFOX_PROFILES entries that match no
+# profile, e.g. a typo or a trailing slash, since they are skipped silently;
+# only at startup and in preview, not on every resync of a session
+firefox_profiles_check() {
+  local browser entry
+  for browser in "${BROWSERS[@]}"; do
+    load_env_for "$browser"
+    for entry in "${FIREFOX_UNMATCHED[@]}"; do
+      warn "FIREFOX_PROFILES entry ${entry//\\/\\\\} matches no firefox profile"
+    done
+  done
 }
 
 running_check() {
@@ -1477,6 +1490,7 @@ case "$1" in
     config_check
     dup_check
     header
+    firefox_profiles_check
     parse
     ;;
   c|C|clean|Clean)
@@ -1505,6 +1519,7 @@ case "$1" in
     dup_check
     running_check
     ungraceful_state_check || die "Recovery failed, see above"
+    firefox_profiles_check
     [[ $SUSPSYNC -eq 1 ]] && take_inhibit_lock
     msg "psd startup check successful"
     ;;
