@@ -26,6 +26,8 @@ NOTE: edits made to the config file while psd is active will be applied only aft
 With the release of v7.00 of psd overlayfs mode is the only supported option. It improve sync speed and offers a smaller memory footprint.
 .IP \(bu 3
 Optionally define which browsers are to be managed in the BROWSERS array. If none are defined, the default is all detected browsers.
+.PP
+For firefox, set FIREFOX_PROFILES in psd.conf to a Bash array of exact absolute profile paths shown by psd preview. An unset or empty array selects all detected Firefox profiles. Unlisted profiles stay on disk. Close Firefox and stop psd before changing the selection. The selection applies at the next start.
 .IP \(bu 3
 Optionally disable the use of crash-recovery snapshots (not recommended). Do this in the USE_BACKUPS variable.
 .IP \(bu 3

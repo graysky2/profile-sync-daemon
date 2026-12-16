@@ -34,3 +34,16 @@ fi
 
 check_suffix=1
 
+# Compare the expanded paths literally, including spaces and glob characters.
+if (( ${#FIREFOX_PROFILES[@]} )); then
+    for index in "${!DIRArr[@]}"; do
+        for selected in "${FIREFOX_PROFILES[@]}"; do
+            [[ ${DIRArr[index]} == "$selected" ]] && continue 2
+        done
+        unset 'DIRArr[index]'
+    done
+    unset selected
+    if (( ! ${#DIRArr[@]} )); then
+        unset PSNAME
+    fi
+fi

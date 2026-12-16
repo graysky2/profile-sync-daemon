@@ -224,3 +224,26 @@ test_manual_startup_of_live_session_refused_quietly() {
   assert_tree_unchanged "$before" "$XDG_CONFIG_HOME"
   assert_ok psd unsync
 }
+
+test_firefox_profiles() {
+  local root=$XDG_CONFIG_HOME/mozilla/firefox other="$T/other profile"
+  cp "$T_SRC/common/browsers/firefox" "$T_SHARE/browsers/psdtest-ff"
+  profile_new "$root/one" v1
+  profile_new "$root/two" v1
+  profile_new "$other" v1
+  printf 'Path=one\nPath=two\nPath=%s\n' "$other" > "$root/profiles.ini"
+  write_conf 'BROWSERS=(psdtest-ff)' "FIREFOX_PROFILES=(\"$root/one\" \"$other\" \"$root/t*\")"
+  assert_ok start_session
+  assert_symlink "$root/one"
+  assert_symlink "$other"
+  assert_realdir "$root/two"
+  write_conf 'BROWSERS=(psdtest-ff)'
+  assert_ok psd resync
+  assert_realdir "$root/two"
+  assert_ok psd unsync
+  assert_realdir "$other"
+  assert_realdir "$root/one"
+  assert_ok start_session
+  assert_symlink "$root/two"
+  assert_ok psd unsync
+}

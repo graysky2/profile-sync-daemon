@@ -129,7 +129,7 @@ fi
 if [[ -f "$PID_FILE" ]]; then
   if [[ -f "$PSDCONFDIR/.psd.conf" ]]; then
     PSDCONF="$PSDCONFDIR/.psd.conf"
-    unset USE_SUSPSYNC BROWSERS USE_BACKUPS BACKUP_LIMIT
+    unset USE_SUSPSYNC BROWSERS FIREFOX_PROFILES USE_BACKUPS BACKUP_LIMIT
     . "$PSDCONF"
     # defining VOLATILE in the config is deprecated since v6.16
     VOLATILE="$XDG_RUNTIME_DIR/psd"
@@ -1129,6 +1129,11 @@ do_sync() {
       echo "#"
       echo "USE_SUSPSYNC=\"$USE_SUSPSYNC\""
       echo "BROWSERS=\"${BROWSERS[*]}\""
+      if (( ${#FIREFOX_PROFILES[@]} )); then
+        printf "FIREFOX_PROFILES=("
+        printf " %q" "${FIREFOX_PROFILES[@]}"
+        echo ")"
+      fi
       echo "USE_BACKUPS=\"$USE_BACKUPS\""
       echo "BACKUP_LIMIT=\"$BACKUP_LIMIT\""
       echo "PSD_SESSION_MARKERS=1"
