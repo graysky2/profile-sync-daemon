@@ -77,6 +77,10 @@ Psd ships with a systemd user service to start or stop it (psd.service).
 .PP
 Additionally, a provided resync-timer will run an hourly resync from tmpfs back to the disk. The resync-timer is started automatically with psd.service so there is no need to start the timer; only start psd.service.
 .PP
+If tmpfs is lost, changes since the last successful resync may be lost too. Saving a browser session more frequently within tmpfs does not shorten this window.
+.PP
+The timer applies to all managed profiles. A resync checks the whole profile, including browser session files. Unchanged files can be reused, but shorter intervals still mean more frequent scans.
+.PP
 Of course, the frequency of the resync can be adjusted with a systemd drop-in. For example, to trigger the resync every 15 minutes:
 .PP
 .nf
