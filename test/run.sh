@@ -40,6 +40,10 @@ if ! "$T_XBASE/probe" 2>/dev/null; then
 fi
 # also stop anything a test left running, e.g. stand-in fuse daemons
 trap 'pkill -P $$ 2>/dev/null; rm -rf "$T_BASE" "$T_XBASE"' EXIT
+# psd runs under timeout in its own process group, so Ctrl-C never reaches
+# it and bash, seeing the child exit normally, would carry on; stop after the
+# current test instead, keeping trees KEEP=1 said it kept
+trap 'echo "interrupted" >&2; [[ -n "${KEEP:-}" && -e "$T_BASE/kept" ]] && trap - EXIT; exit 130' INT TERM
 
 files=()
 if (( $# )); then
@@ -109,6 +113,7 @@ for f in "${files[@]}"; do
       if (( rc == 1 )) && [[ -n "${KEEP:-}" ]]; then
         unmount_all
         echo "    kept: $T"
+        touch "$T_BASE/kept"
         exit 1
       fi
       teardown_env

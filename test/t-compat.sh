@@ -3,7 +3,8 @@
 # and the other way round, so the owner can upgrade or roll back at any time.
 # Two bases are checked: the latest release tag (what users run) and the
 # merge-base with master (what the branch started from). PSD_COMPAT_REF
-# overrides the release tag.
+# overrides the release tag. Tests of one older version's behaviour pin
+# that ref (v7.04, 6c76f9e) instead.
 
 P_A() { echo "$XDG_CONFIG_HOME/psdtest-a"; }
 
@@ -86,9 +87,9 @@ test_branch_recovers_new_crash() { new_crash_recovered_by_base branch; }
 test_branch_swap_to_new() { swap_to_new_mid_session branch; }
 test_branch_swap_from_new() { swap_to_base_mid_session branch; }
 
-test_release_crash_before_first_resync() {
+test_v704_crash_before_first_resync() {
   # 7.04 creates an empty back-ovfs at the initial sync; never pick it
-  build_base release || return
+  build_base v7.04 || return
   local P; P=$(P_A)
   profile_new "$P" v1
   assert_ok psd_with "$BASE" startup
@@ -99,11 +100,11 @@ test_release_crash_before_first_resync() {
   assert_version "$P" v1
 }
 
-test_branch_stale_back_ovfs_not_promoted() {
+test_6c76f9e_stale_back_ovfs_not_promoted() {
   # a 6c76f9e session writes markers but no stamp, so it reads as legacy;
   # its unsync leaves a marked back-ovfs, the profile is then used without
   # psd, and the next 6c76f9e session crashes before its first resync
-  build_base branch || return
+  build_base 6c76f9e || return
   local P; P=$(P_A)
   profile_new "$P" v1
   assert_ok psd_with "$BASE" startup
@@ -122,10 +123,10 @@ test_branch_stale_back_ovfs_not_promoted() {
   assert_version "$P" v2
 }
 
-test_kill_during_recovery_of_release_crash() {
+test_kill_during_recovery_of_v704_crash() {
   # recovery of an older session picks its copy without a marker; being
   # killed half way must not undo that choice
-  build_base release || return
+  build_base v7.04 || return
   local P n=1 hit
   P=$(P_A)
   while (( n < 200 )); do
@@ -153,10 +154,10 @@ test_kill_during_recovery_of_release_crash() {
   (( n > 1 )) || fail "fault never triggered"
 }
 
-test_release_session_dead_mount_unsync() {
+test_v704_session_dead_mount_unsync() {
   # an older session, upgraded, whose fuse daemon died; the copy cannot be
   # replayed, so the older session's rule picks the newer copy on disk
-  build_base release || return
+  build_base v7.04 || return
   local P; P=$(P_A)
   profile_new "$P" v1
   assert_ok psd_with "$BASE" startup
@@ -178,7 +179,7 @@ test_release_session_dead_mount_unsync() {
 }
 
 test_marker_left_by_clean_stop_not_trusted_after_downgrade() {
-  build_base release || return
+  build_base v7.04 || return
   local P; P=$(P_A)
   profile_new "$P" v1
   assert_ok start_session
@@ -195,8 +196,8 @@ test_marker_left_by_clean_stop_not_trusted_after_downgrade() {
   assert_version "$P" v3
 }
 
-test_marker_carried_by_release_not_trusted() {
-  build_base release || return
+test_marker_carried_by_v704_not_trusted() {
+  build_base v7.04 || return
   local P; P=$(P_A)
   profile_new "$P" v1
   assert_ok start_session

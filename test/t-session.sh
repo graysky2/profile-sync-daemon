@@ -380,7 +380,7 @@ test_kill_during_replay() {
 }
 
 test_legacy_session_stamped_after_resync() {
-  build_base release || return
+  build_base v7.04 || return
   local P; P=$(P_A)
   profile_new "$P" v1
   assert_ok psd_with "$BASE" startup
@@ -396,7 +396,7 @@ test_legacy_session_stamped_after_resync() {
 }
 
 test_leftover_session_file_after_older_unsync() {
-  build_base release || return
+  build_base v7.04 || return
   local P; P=$(P_A)
   profile_new "$P" v1
   assert_ok start_session
@@ -461,7 +461,7 @@ test_upper_never_deleted_in_place() {
 test_stale_session_file_with_older_session() {
   # an older psd ended a session of ours and started its own with another
   # profile set; the file it left is not that session's
-  build_base release || return
+  build_base v7.04 || return
   write_conf 'BROWSERS=(psdtest-m)'
   local M=$XDG_CONFIG_HOME/psdtest-m
   profile_new "$M/one" one1
@@ -482,7 +482,7 @@ test_stale_session_file_with_older_session() {
 }
 
 test_stale_session_file_unsync_of_older_session() {
-  build_base release || return
+  build_base v7.04 || return
   write_conf 'BROWSERS=(psdtest-m)'
   local M=$XDG_CONFIG_HOME/psdtest-m
   profile_new "$M/one" one1
@@ -502,7 +502,7 @@ test_stale_session_file_unsync_of_older_session() {
 test_unsync_keeps_session_with_unknown_mount() {
   # a profile of an older session that left the config: unsync cannot find
   # it, so the session must not end as if all were on disk
-  build_base release || return
+  build_base v7.04 || return
   write_conf 'BROWSERS=(psdtest-m)'
   local M=$XDG_CONFIG_HOME/psdtest-m
   profile_new "$M/one" one1
@@ -519,7 +519,7 @@ test_unsync_keeps_session_with_unknown_mount() {
 test_no_stamp_with_uncopied_mount() {
   # a profile of an older session left its def mid-session; the new resync
   # cannot copy it, so its unmarked copy must keep the older recovery rule
-  build_base release || return
+  build_base v7.04 || return
   write_conf 'BROWSERS=(psdtest-m)'
   local M=$XDG_CONFIG_HOME/psdtest-m
   profile_new "$M/one" one1
@@ -544,7 +544,7 @@ test_unknown_dead_mount_does_not_block_later_stops() {
   # an older session's profile left its list; under systemd unsync fails,
   # the daemons are killed and recover runs. Later sessions this boot must
   # stop cleanly, and the profile's copies must all survive.
-  build_base release || return
+  build_base v7.04 || return
   write_conf 'BROWSERS=(psdtest-m)'
   local M=$XDG_CONFIG_HOME/psdtest-m
   profile_new "$M/one" one1
@@ -571,7 +571,7 @@ test_unknown_dead_mount_does_not_block_later_stops() {
 test_inherited_snapshot_recovered_by_older_rule() {
   # our session crashes, an older psd recovers it and starts its own
   # session, keeping our config snapshot; that session crashes too
-  build_base release || return
+  build_base v7.04 || return
   local P; P=$(P_A)
   profile_new "$P" v1
   assert_ok start_session

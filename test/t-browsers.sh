@@ -234,6 +234,7 @@ test_firefox_profiles() {
   printf 'Path=one\nPath=two\nPath=%s\n' "$other" > "$root/profiles.ini"
   write_conf 'BROWSERS=(psdtest-ff)' "FIREFOX_PROFILES=(\"$root/one\" \"$other\" \"$root/t*\")"
   assert_ok start_session
+  assert_eq "$(grep -cF "FIREFOX_PROFILES entry $root/t* matches no firefox profile" "$T_LOG")" 1 "warnings for the glob entry"
   assert_symlink "$root/one"
   assert_symlink "$other"
   assert_realdir "$root/two"
@@ -245,5 +246,22 @@ test_firefox_profiles() {
   assert_realdir "$root/one"
   assert_ok start_session
   assert_symlink "$root/two"
+  assert_ok psd unsync
+}
+
+test_firefox_profiles_unmatched_warns() {
+  local root=$XDG_CONFIG_HOME/mozilla/firefox n
+  cp "$T_SRC/common/browsers/firefox" "$T_SHARE/browsers/psdtest-ff"
+  profile_new "$root/one" v1
+  profile_new "$root/two" v1
+  printf 'Path=one\nPath=two\n' > "$root/profiles.ini"
+  write_conf 'BROWSERS=(psdtest-ff)' "FIREFOX_PROFILES=(\"$root/one\" \"$root/two/\")"
+  assert_ok start_session
+  assert_ok psd resync
+  n=$(grep -cF "FIREFOX_PROFILES entry $root/two/ matches no firefox profile" "$T_LOG")
+  assert_eq "$n" 1 "warnings for the unmatched entry"
+  assert_eq "$(grep -cF 'FIREFOX_PROFILES entry' "$T_LOG")" 1 "warnings in total"
+  assert_symlink "$root/one"
+  assert_realdir "$root/two"
   assert_ok psd unsync
 }

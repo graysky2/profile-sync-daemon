@@ -201,7 +201,7 @@ test_read_only_dir_in_profile() {
 test_downgrade_recovers_crash_before_first_resync() {
   # psd 7.04 recovers by ctime in whole seconds; last session's copy must
   # not look newer than the profile this session moved to BACKUP
-  build_base release || return
+  build_base v7.04 || return
   local P; P=$(P_A)
   profile_new "$P" v1
   assert_ok start_session

@@ -27,9 +27,9 @@ build_psd() {
   fi
 }
 
-# build_base release|branch: sets BASE to a scratch build of that ref: the
-# latest release tag (PSD_COMPAT_REF overrides it) or the merge-base with
-# master
+# build_base release|branch|<ref>: sets BASE to a scratch build of that ref:
+# the latest release tag (PSD_COMPAT_REF overrides it), the merge-base with
+# master, or a pinned git ref (PSD_COMPAT_REF does not apply)
 build_base() {
   local ref
   if ! command -v git >/dev/null || ! git -C "$T_SRC" rev-parse --git-dir >/dev/null 2>&1; then
@@ -39,8 +39,12 @@ build_base() {
   case $1 in
     release) ref=${PSD_COMPAT_REF:-$(git -C "$T_SRC" describe --tags --abbrev=0 master 2>/dev/null)} ;;
     branch) ref=$(git -C "$T_SRC" merge-base HEAD master 2>/dev/null) ;;
+    *) ref=$1 ;;
   esac
-  [[ -n "$ref" ]] || { skip "no $1 ref found"; return 1; }
+  if [[ -z "$ref" ]] || ! git -C "$T_SRC" rev-parse --verify --quiet "$ref^{commit}" >/dev/null; then
+    skip "no $1 ref found"
+    return 1
+  fi
   git -C "$T_SRC" show "$ref:common/profile-sync-daemon.in" > "$T/base.in" || return 1
   build_psd "$T/base.in" "$T_BIN/psd-base"
   # shellcheck disable=SC2034 # used by the test files
