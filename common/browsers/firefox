@@ -11,7 +11,7 @@ if [[ -d "$XDG_CONFIG_HOME/mozilla/firefox" ]]; then
             DIRArr[$index]="$XDG_CONFIG_HOME/mozilla/firefox/$profileItem"
         fi
         (( index=index+1 ))
-    done < <(grep '^[Pp]ath=' "$XDG_CONFIG_HOME/mozilla/firefox/profiles.ini" | sed 's/[Pp]ath=//')
+    done < <(grep '^[Pp]ath=' "$XDG_CONFIG_HOME/mozilla/firefox/profiles.ini" | sed -e 's/[Pp]ath=//' -e 's|\(.\)/*$|\1|')
 fi
 
 check_suffix=1
@@ -29,7 +29,7 @@ if [[ -d "$HOME"/.mozilla/firefox ]]; then
             DIRArr[$index]="$HOME/.mozilla/firefox/$profileItem"
         fi
         (( index=index+1 ))
-    done < <(grep '^[Pp]ath=' "$HOME"/.mozilla/firefox/profiles.ini | sed 's/[Pp]ath=//')
+    done < <(grep '^[Pp]ath=' "$HOME"/.mozilla/firefox/profiles.ini | sed -e 's/[Pp]ath=//' -e 's|\(.\)/*$|\1|')
 fi
 
 check_suffix=1
