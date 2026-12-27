@@ -11,7 +11,7 @@ if [[ -d "$HOME"/.floorp ]]; then
             DIRArr[$index]="$HOME/.floorp/$profileItem"
         fi
         (( index=index+1 ))
-    done < <(grep '[Pp]'ath= "$HOME"/.floorp/profiles.ini | sed 's/[Pp]ath=//')
+    done < <(grep '[Pp]'ath= "$HOME"/.floorp/profiles.ini | sed -e 's/[Pp]ath=//' -e 's|\(.\)/*$|\1|')
 fi
 
 check_suffix=1

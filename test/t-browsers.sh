@@ -249,6 +249,60 @@ test_firefox_profiles() {
   assert_ok psd unsync
 }
 
+test_firefox_profile_path_trailing_slash() {
+  # "Path=one/" in profiles.ini names the same profile as "Path=one": the
+  # backup dirs sit next to the profile, never inside it (with the stray slash
+  # they were <profile>/-backup and <profile>/-back-ovfs, and the sync failed)
+  local root=$XDG_CONFIG_HOME/mozilla/firefox
+  cp "$T_SRC/common/browsers/firefox" "$T_SHARE/browsers/psdtest-ff"
+  profile_new "$root/one" v1
+  printf 'Path=one/\n' > "$root/profiles.ini"
+  write_conf 'BROWSERS=(psdtest-ff)'
+  assert_ok start_session
+  assert_symlink "$root/one"
+  profile_write "$root/one" v2
+  assert_ok psd resync
+  assert_realdir "$root/one-back-ovfs"
+  assert_eq "$(find "$root" -name '-back*' | wc -l)" 0 "backup dirs inside the profile"
+  assert_ok psd unsync
+  assert_realdir "$root/one"
+  assert_version "$root/one" v2
+  assert_eq "$(find "$root" -name '-back*' | wc -l)" 0 "backup dirs inside the profile after unsync"
+  # and FIREFOX_PROFILES selects it by the path without the slash
+  write_conf 'BROWSERS=(psdtest-ff)' "FIREFOX_PROFILES=(\"$root/one\")"
+  assert_ok start_session
+  assert_eq "$(grep -cF 'matches no firefox profile' "$T_LOG")" 0 "warnings for the selected profile"
+  assert_symlink "$root/one"
+  assert_ok psd unsync
+}
+
+test_mozilla_defs_profile_path_trailing_slash() {
+  # the same for the other defs that read a profiles.ini under $HOME
+  local spec def dir root
+  for spec in common/browsers/firefox-trunk:.mozilla/firefox-trunk \
+    common/browsers/icecat:.mozilla/icecat \
+    common/browsers/seamonkey:.mozilla/seamonkey \
+    common/browsers/palemoon:".moonchild productions/pale moon" \
+    contrib/floorp:.floorp contrib/zen:.zen; do
+    def=${spec%%:*} dir=${spec#*:}
+    root=$T/home/$dir
+    cp "$T_SRC/$def" "$T_SHARE/browsers/psdtest-mz"
+    profile_new "$root/one" v1
+    printf 'Path=one/\n' > "$root/profiles.ini"
+    write_conf 'BROWSERS=(psdtest-mz)'
+    assert_ok start_session
+    assert_symlink "$root/one"
+    profile_write "$root/one" v2
+    assert_ok psd resync
+    assert_realdir "$root/one-back-ovfs"
+    assert_eq "$(find "$root" -name '-back*' | wc -l)" 0 "$def: backup dirs inside the profile"
+    assert_ok psd unsync
+    assert_realdir "$root/one"
+    assert_version "$root/one" v2
+    rm -rf "$T/home/.mozilla" "$T/home/.moonchild productions" "$T/home/.floorp" "$T/home/.zen"
+  done
+}
+
 test_firefox_profiles_unmatched_warns() {
   local root=$XDG_CONFIG_HOME/mozilla/firefox n
   cp "$T_SRC/common/browsers/firefox" "$T_SHARE/browsers/psdtest-ff"

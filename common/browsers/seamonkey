@@ -11,7 +11,7 @@ if [[ -d $HOME/.mozilla/seamonkey ]]; then
             DIRArr[$index]="$HOME/.mozilla/seamonkey/$profileItem"
         fi
         (( index=index+1 ))
-    done < <(grep '[Pp]'ath= "$HOME"/.mozilla/seamonkey/profiles.ini | sed 's/[Pp]ath=//')
+    done < <(grep '[Pp]'ath= "$HOME"/.mozilla/seamonkey/profiles.ini | sed -e 's/[Pp]ath=//' -e 's|\(.\)/*$|\1|')
 fi
 
 check_suffix=1
