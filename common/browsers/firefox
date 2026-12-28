@@ -1,5 +1,5 @@
+index=0
 if [[ -d "$XDG_CONFIG_HOME/mozilla/firefox" ]]; then
-    index=0
     PSNAME="$browser"
     while read -r profileItem; do
         if [[ $(echo "$profileItem" | cut -c1) = "/" ]]; then
@@ -17,7 +17,6 @@ fi
 check_suffix=1
 
 if [[ -d "$HOME"/.mozilla/firefox ]]; then
-    index=0
     PSNAME="$browser"
     while read -r profileItem; do
         if [[ $(echo "$profileItem" | cut -c1) = "/" ]]; then
