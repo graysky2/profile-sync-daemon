@@ -285,7 +285,7 @@ test_mozilla_defs_profile_path_trailing_slash() {
     common/browsers/icecat:.mozilla/icecat \
     common/browsers/seamonkey:.mozilla/seamonkey \
     common/browsers/palemoon:".moonchild productions/pale moon" \
-    contrib/floorp:.floorp contrib/zen:.zen; do
+    contrib/floorp:.floorp contrib/librewolf:.librewolf contrib/zen:.zen; do
     def=${spec%%:*} dir=${spec#*:}
     root=$T/home/$dir
     cp "$T_SRC/$def" "$T_SHARE/browsers/psdtest-mz"
@@ -301,7 +301,7 @@ test_mozilla_defs_profile_path_trailing_slash() {
     assert_ok psd unsync
     assert_realdir "$root/one"
     assert_version "$root/one" v2
-    rm -rf "$T/home/.mozilla" "$T/home/.moonchild productions" "$T/home/.floorp" "$T/home/.zen"
+    rm -rf "$T/home/.mozilla" "$T/home/.moonchild productions" "$T/home/.floorp" "$T/home/.librewolf" "$T/home/.zen"
   done
 }
 
