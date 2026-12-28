@@ -129,7 +129,7 @@ kill_fake_daemons() {
 # failed start or stop; the mounts stay behind, dead
 kill_daemons() {
   if [[ -n "${PSD_REAL_FUSE:-}" ]]; then
-    pkill -KILL -u "$(id -u)" -f "^fuse-overlayfs .*$T/" 2>/dev/null
+    pkill -KILL -u "$(id -u)" -f "^([^ ]*/)?fuse-overlayfs .*$T/" 2>/dev/null
     sleep 0.2
   else
     # a dead fake mount: what was written is in its upper dir, the mount
