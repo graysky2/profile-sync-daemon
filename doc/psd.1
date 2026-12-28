@@ -207,6 +207,8 @@ Other solutions may exist for other browsers but documenting them all here is ou
 .SH NOTE ON PROFILE NAMES
 For browsers with several profiles (e.g. firefox), each profile gets its own directory in tmpfs named after the browser and the last directory of the profile path. Two profiles whose paths end in the same directory name, e.g. ~/a/default and ~/b/default, would share it, so psd refuses to start until one is renamed. The same profile listed under two browsers is refused too.
 .PP
+This also happens when a profile was copied from a legacy dir, e.g. ~/.mozilla/firefox, to its XDG dir, e.g. ~/.config/mozilla/firefox, and both remain. Remove the stale copy, or for firefox list the one to sync in FIREFOX_PROFILES.
+.PP
 For opera, psd syncs ~/.config/opera when it exists, otherwise ~/.opera.
 .SH SUPPORTED DISTROS
 Since psd is just a bash script with a systemd service, it should run on any flavor of Linux running systemd. Several distros provide an official package or user-maintained option to install psd. One can also build psd from source. See the official website for available packages, dependencies, and installation instructions.
