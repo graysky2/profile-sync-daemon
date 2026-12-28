@@ -31,6 +31,16 @@ User of eCryptFS are encouraged not to use psd unless willing to help troublesho
 * Surf (http://surf.suckless.org/)
 * Vivaldi-browser and Vivaldi-browser-snapshot
 
+## Adding a Browser
+No new browsers are being added to the officially supported list due to the overhead of testing and maintaining them. User contributed support files are welcome in [contrib](contrib) and are unsupported.
+
+To use one, copy it to the `browsers` directory and add its name to the `BROWSERS` array in `psd.conf`. For example:
+```
+# cp /usr/share/psd/contrib/brave /usr/share/psd/browsers/
+```
+
+To contribute one, send a pull request adding the support file to `contrib/`. Do not add it to `common/browsers/`, `common/psd.conf` or the list above. Use the existing files in `contrib/` as examples.
+
 ## Documentation
 Consult the man page or the wiki page: https://wiki.archlinux.org/index.php/Profile-sync-daemon
 
