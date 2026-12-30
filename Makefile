@@ -1,4 +1,4 @@
-VERSION = 8.1
+VERSION = 8.2
 PN = profile-sync-daemon
 
 PREFIX ?= /usr
