@@ -322,3 +322,143 @@ test_firefox_profiles_unmatched_warns() {
   assert_realdir "$root/two"
   assert_ok psd unsync
 }
+
+# group_profile <dir> <version> <store>: write a profile that belongs to the
+# Firefox profile group <store>
+group_profile() {
+  [[ -d "$1" ]] || mkdir -p "$1/storage/default"
+  profile_write "$1" "$2"
+  printf 'user_pref("toolkit.profiles.storeID", "%s");\n' "$3" >> "$1/prefs.js"
+}
+
+# group_ini <root> <path> <store> <member>...: a profiles.ini as Firefox 138
+# and later writes it, naming one profile of the group, and a stand-in for the
+# group's database, which names them all
+group_ini() {
+  local root=$1
+  printf '[Profile0]\nName=default-release\nIsRelative=1\nPath=%s\nStoreID=%s\nShowSelector=1\n' \
+    "$2" "$3" > "$root/profiles.ini"
+  mkdir -p "$root/Profile Groups"
+  printf 'SQLite format 3\0' > "$root/Profile Groups/$3.sqlite"
+  printf '\1%sOriginal profile\0' "${@:4}" >> "$root/Profile Groups/$3.sqlite"
+}
+
+test_firefox_profile_group() {
+  # profiles.ini names one profile of a group; the others are found, but not
+  # copies, links, other groups or a profile with a backup made by hand
+  local root dir n
+  cp "$T_SRC/common/browsers/firefox" "$T_SHARE/browsers/psdtest-ff"
+  for root in "$XDG_CONFIG_HOME/mozilla/firefox" "$T/home/.mozilla/firefox"; do
+    dir="$root/QN8if4wn.Profile 1"
+    group_profile "$root/one" one1 fd4b95ed
+    group_profile "$dir" two1 fd4b95ed
+    group_profile "$root/other" other1 00000000
+    group_profile "$root/kept" kept2 fd4b95ed
+    group_profile "$root/kept-backup" kept1 fd4b95ed
+    for n in "$dir.bak" "$root/one-bad" "$root/one-old-profile-20260101_000000" \
+      "$root/one-backup-crashrecovery-20260101_000000"; do
+      group_profile "$n" copy1 fd4b95ed
+    done
+    ln -s "$dir" "$root/link"
+    group_ini "$root" one fd4b95ed one "${dir##*/}" other kept link
+    write_conf 'BROWSERS=(psdtest-ff)'
+
+    # twice, since the first session leaves copies of its own
+    for n in 2 3; do
+      assert_ok start_session
+      assert_symlink "$root/one"
+      assert_symlink "$dir"
+      assert_eq "$(find "$root" -maxdepth 1 -type l -lname "$XDG_RUNTIME_DIR/*" | wc -l)" 2 "synced profiles"
+      group_profile "$dir" "two$n" fd4b95ed
+      assert_ok psd resync
+      assert_ok psd unsync
+      assert_realdir "$root/one"
+      assert_realdir "$dir"
+      assert_version "$root/one" one1
+      assert_version "$dir" "two$n"
+    done
+    assert_eq "$(readlink "$root/link")" "$dir" "the link made by hand"
+    assert_version "$root/kept" kept2
+    assert_version "$root/kept-backup" kept1
+
+    # FIREFOX_PROFILES can select a profile that profiles.ini does not list
+    write_conf 'BROWSERS=(psdtest-ff)' "FIREFOX_PROFILES=(\"$dir\")"
+    assert_ok start_session
+    assert_realdir "$root/one"
+    assert_symlink "$dir"
+    assert_ok psd unsync
+    assert_eq "$(grep -cF 'matches no firefox profile' "$T_LOG")" 0 "warnings for the selected profile"
+    rm -rf "$root"
+  done
+}
+
+test_firefox_profile_group_path_swap() {
+  # Firefox points Path at another profile of the group while psd runs (#442);
+  # older psd versions leave no session file to recover from
+  local root=$XDG_CONFIG_HOME/mozilla/firefox end
+  cp "$T_SRC/common/browsers/firefox" "$T_SHARE/browsers/psdtest-ff"
+  write_conf 'BROWSERS=(psdtest-ff)'
+  for end in stop crash crash-no-session-file; do
+    group_profile "$root/one" one1 fd4b95ed
+    group_ini "$root" one fd4b95ed one
+    assert_ok start_session
+    group_profile "$root/two" two1 fd4b95ed
+    group_ini "$root" two fd4b95ed one two
+    group_profile "$root/one" one2 fd4b95ed
+    assert_ok psd resync
+    assert_symlink "$root/one"
+    assert_realdir "$root/two"
+    if [[ $end == stop ]]; then
+      assert_ok psd unsync
+    else
+      reboot_sim
+      [[ $end == crash ]] || rm -f "$XDG_CONFIG_HOME/psd/.psd-session"
+      assert_ok psd startup
+    fi
+    assert_realdir "$root/one"
+    assert_realdir "$root/two"
+    assert_version "$root/one" one2
+    assert_version "$root/two" two1
+    # both are synced from the next start, whichever one Path names
+    assert_ok start_session
+    assert_symlink "$root/one"
+    assert_symlink "$root/two"
+    assert_ok psd unsync
+    assert_version "$root/one" one2
+    assert_version "$root/two" two1
+    rm -rf "$root"
+  done
+}
+
+test_firefox_profile_group_same_names() {
+  # a group found twice must not make psd refuse to start
+  local new=$XDG_CONFIG_HOME/mozilla/firefox old="$T/home/.mozilla/firefox" root
+  cp "$T_SRC/common/browsers/firefox" "$T_SHARE/browsers/psdtest-ff"
+  write_conf 'BROWSERS=(psdtest-ff)'
+  # copied from the legacy dir to the XDG dir, then Path changed in one
+  for root in "$new" "$old"; do
+    group_profile "$root/one" one1 fd4b95ed
+    group_profile "$root/two" two1 fd4b95ed
+  done
+  group_ini "$new" one fd4b95ed one two
+  group_ini "$old" two fd4b95ed one two
+  assert_ok start_session
+  assert_symlink "$new/one"
+  assert_symlink "$old/two"
+  assert_realdir "$new/two"
+  assert_realdir "$old/one"
+  assert_ok psd unsync
+  rm -rf "$new" "$old"
+
+  # a linked Firefox dir, with the real path in profiles.ini
+  group_profile "$T/data/one" one1 fd4b95ed
+  group_profile "$T/data/two" two1 fd4b95ed
+  group_ini "$T/data" "$T/data/one" fd4b95ed one two
+  ln -s "$T/data" "$old"
+  assert_ok start_session
+  assert_symlink "$T/data/one"
+  assert_symlink "$T/data/two"
+  assert_ok psd unsync
+  assert_version "$T/data/one" one1
+  assert_version "$T/data/two" two1
+}

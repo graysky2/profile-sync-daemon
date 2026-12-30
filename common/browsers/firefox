@@ -33,6 +33,35 @@ fi
 
 check_suffix=1
 
+# Since version 138 Firefox lists only one profile of a profile group in
+# profiles.ini. The others are in the same dir, named in the database of the
+# group, and have its StoreID in their prefs.js.
+for root in "$XDG_CONFIG_HOME/mozilla/firefox" "$HOME/.mozilla/firefox"; do
+    [[ -f "$root/profiles.ini" ]] || continue
+    while read -r store; do
+        for profileItem in "$root"/*; do
+            if [[ -h "$profileItem" ]]; then
+                # only psd's own link, which dangles after a crash
+                [[ "$(readlink "$profileItem")" == "$VOLATILE"/* ]] || continue
+            else
+                # recovery would replace the profile with a backup made by hand
+                [[ -e "$profileItem-backup" ]] && continue
+                grep -qsF "user_pref(\"toolkit.profiles.storeID\", \"$store\");" "$profileItem/prefs.js" || continue
+            fi
+            # a copy made by hand has the StoreID but is not in the database
+            LC_ALL=C grep -qsaF -e "${profileItem##*/}" "$root/Profile Groups/$store.sqlite" \
+                "$root/Profile Groups/$store.sqlite-wal" || continue
+            # psd refuses to start if two profiles have the same dir name
+            for selected in "${DIRArr[@]}"; do
+                [[ "${selected##*/}" == "${profileItem##*/}" ]] && continue 2
+            done
+            DIRArr[$index]="$profileItem"
+            (( index=index+1 ))
+        done
+    done < <(sed -n 's/^StoreID=\(..*\)$/\1/p' "$root/profiles.ini")
+done
+unset root store selected
+
 # Compare the expanded paths literally, including spaces and glob characters.
 if (( ${#FIREFOX_PROFILES[@]} )); then
     for index in "${!DIRArr[@]}"; do
