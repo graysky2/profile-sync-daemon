@@ -438,6 +438,8 @@ recover_profile() {
     mv --no-target-directory "$BACKUP" "$DIR" || return 1
     rm -f "$DIR/.psd-complete"
   fi
+  # the empty mountpoint, which replay_upper only removes after a replay
+  rmdir "$TMP" 2>/dev/null
   flush "$DIR"
 }
 
